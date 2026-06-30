@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#F4F1EA" id="themeColor" />
+<title>Калькулятор страданий — DZEN</title>
+
+<!-- Google Fonts: Cormorant Garamond (крупные цифры, заголовки, финал) + Inter (интерфейс).
+     ВСЕГДА с системным фолбэком — страница читается и без интернета (локальный файл). -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+/* ============================================================
+   DZEN — «КАЛЬКУЛЯТОР СТРАДАНИЙ»  v3.0  (MOBILE-FIRST)
+   Рефреш версии 1.0: тёплая бумага, тон-в-тон, лаймовая
+   банка-герой, премиум-минимализм. Две КРУПНЫЕ шкалы:
+   зелёная «Польза» и биполярная «Страдания → Кайф».
+   Весь интерфейс рендерится из одного объекта DATA.
+   ============================================================ */
+:root{
+  /* Бумага и чернила */
+  --paper:      #F4F1EA;
+  --paper-2:    #EDE9E0;
+  --ink:        #2B2A26;
+  --muted:      #8C887E;
+  --line:       #DAD5C9;
+
+  /* Лайм = ПОЛЬЗА и КАЙФ (бренд, фиксирован) */
+  --lime:       #A8C96B;
+  --lime-dark:  #56732E;
+  --lime-soft:  #ECF0DD;
+
+  /* Тёплый приглушённый терракот = БОЛЬ/страдания */
+  --pain:       #C0563E;
+  --pain-dark:  #8A3A28;
+
+  /* Тематический акцент — переопределяется из DATA.accent */
+  --accent:     #A8C84B;
+  --accent-dark:#56732E;
+  --accent-soft:rgba(168,200,75,.14);
+
+  /* Карточки: плотный бумажный цвет */
+  --card:       #FBFAF6;
+  --card-hi:    #FCFBF7;
+
+  /* Шрифтовые стеки с НАДЁЖНЫМ системным фолбэком */
+  --serif:'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --sans:'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Кривые движения — спокойные, дорогие */
+  --ease:       cubic-bezier(.22,.61,.36,1);
+  --spring:     cubic-bezier(.34,1.4,.5,1);
+  --spring-hi:  cubic-bezier(.34,1.56,.64,1);
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+
+html{ touch-action:manipulation; -webkit-text-size-adjust:100%; }
+
+html,body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-weight:400;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+
+body{
+  min-height:100vh;
+  min-height:100svh;
+  min-height:100dvh;
+  position:relative;
+  overflow-x:hidden;
+  background:radial-gradient(125% 80% at 50% -10%, var(--paper) 0%, var(--paper-2) 100%);
+  transition:background 1.4s var(--ease);
+}
+
+/* Когда DZEN снижает страдания в минус — палитра ТЕПЛЕЕТ лаймом */
+body.is-zen{
+  background:radial-gradient(130% 90% at 50% -5%, #F6F3EA 0%, #EEF1E2 55%, #E9EFDC 100%);
+}
+
+/* ---------- Фон: концентрические дзен-круги ---------- */
+.zen-rings{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  display:flex; align-items:center; justify-content:center; overflow:hidden;
+}
+.zen-rings svg{
+  width:min(165vw,1080px);
+  height:min(165vw,1080px);
+  opacity:.5;
+  transition:opacity 1.4s var(--ease), transform 1.4s var(--ease);
+}
+.zen-rings circle{
+  fill:none; stroke:var(--ink); stroke-width:1; opacity:.09;
+  transform-origin:center; transition:stroke 1.4s var(--ease);
+}
+body.is-zen .zen-rings svg{ transform:scale(1.04); }
+body.is-zen .zen-rings circle{ stroke:var(--lime-dark); opacity:.13; }
+@media (min-width:601px){
+  .zen-rings circle{ animation:ringBreathe 16s ease-in-out infinite; }
+  @keyframes ringBreathe{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.016); } }
+}
+
+/* ---------- Вертикальный вордмарк сбоку (десктоп) ---------- */
+.side-mark{
+  position:fixed; top:50%; left:16px; transform:translateY(-50%);
+  writing-mode:vertical-rl; text-orientation:upright;
+  font-family:var(--sans); font-weight:700; font-size:11px;
+  letter-spacing:.6em; color:var(--muted); opacity:.5; z-index:1;
+  user-select:none; transition:color 1.2s var(--ease);
+}
+body.is-zen .side-mark{ color:var(--lime-dark); }
+@media (max-width:760px){ .side-mark{ display:none; } }
+
+/* ============================================================
+   КОМПОНОВКА — mobile-first
+   ============================================================ */
+.wrap{
+  position:relative; z-index:2;
+  max-width:580px; margin:0 auto;
+  padding:34px 20px 64px;
+}
+@supports(padding:max(0px)){
+  .wrap{
+    padding-top:max(34px, env(safe-area-inset-top));
+    padding-left:max(20px, env(safe-area-inset-left));
+    padding-right:max(20px, env(safe-area-inset-right));
+    padding-bottom:max(64px, env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- Шапка ---------- */
+.kicker{
+  display:inline-flex; align-items:center; gap:11px;
+  font-family:var(--sans); font-weight:700; font-size:11px;
+  letter-spacing:.4em; text-transform:uppercase;
+  color:var(--accent-dark); margin-bottom:18px;
+  transition:color 1.2s var(--ease);
+}
+.kicker::before{ content:""; width:26px; height:1.5px; background:var(--accent); opacity:.8; border-radius:2px; transition:background 1.2s var(--ease); }
+.kicker .pulse{
+  width:6px; height:6px; border-radius:50%; background:var(--accent);
+  animation:pulseDot 2.6s var(--ease) infinite; transition:background 1.2s var(--ease);
+}
+body.is-zen .kicker{ color:var(--lime-dark); }
+body.is-zen .kicker::before,
+body.is-zen .kicker .pulse{ background:var(--lime-dark); }
+@keyframes pulseDot{ 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:.25; transform:scale(.6); } }
+
+h1{
+  font-family:var(--serif);
+  font-weight:500;
+  font-size:clamp(33px,8.6vw,54px);
+  line-height:1.04;
+  letter-spacing:-.012em;
+  margin-bottom:16px;
+}
+h1 .accent-underline{
+  position:relative; white-space:nowrap;
+}
+h1 .accent-underline::after{
+  content:""; position:absolute; left:0; right:0; bottom:.04em; height:.30em;
+  background:var(--accent); opacity:.32; border-radius:3px; z-index:-1;
+  transform-origin:left center;
+  animation:drawUnderline 1.1s var(--ease) .35s both;
+  transition:background 1.2s var(--ease);
+}
+body.is-zen h1 .accent-underline::after{ background:var(--lime); }
+@keyframes drawUnderline{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
+
+.subtitle{
+  font-size:15px; font-weight:300; line-height:1.6;
+  color:var(--muted); max-width:44ch;
+}
+
+.rule{ height:1px; background:var(--line); margin:24px 0 0; transition:background 1.2s var(--ease); }
+body.is-zen .rule{ background:#cdd6b6; }
+
+/* ============================================================
+   STICKY МИНИ-ТАБЛО  — итог всегда на глазах
+   ============================================================ */
+.sticky-echo{
+  position:sticky; top:0; z-index:6;
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin:0 -20px; padding:11px 20px;
+  background:rgba(244,241,234,.86);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+  opacity:0; transform:translateY(-8px); pointer-events:none;
+  transition:opacity .5s var(--ease), transform .5s var(--ease), background 1.2s var(--ease), border-color 1.2s var(--ease);
+}
+.sticky-echo.show{ opacity:1; transform:translateY(0); }
+body.is-zen .sticky-echo{ background:rgba(238,241,226,.9); border-color:#cdd6b6; }
+.echo-cell{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.echo-cell.right{ align-items:flex-end; text-align:right; }
+.echo-k{
+  font-family:var(--sans); font-size:9px; font-weight:700;
+  letter-spacing:.22em; text-transform:uppercase; color:var(--muted);
+  transition:color .6s var(--ease);
+}
+.echo-v{
+  font-family:var(--serif); font-weight:500; font-size:30px; line-height:1;
+  font-variant-numeric:tabular-nums; transition:color .6s var(--ease);
+}
+.echo-benefit{ color:var(--lime-dark); }
+.echo-suffer.pain{ color:var(--pain-dark); }
+.echo-suffer.bliss{ color:var(--lime-dark); }
+.sticky-echo .echo-flip{ display:inline-block; }
+
+/* ============================================================
+   ШКАЛЫ  (крупные, «дышат» на кульминации)
+   ============================================================ */
+.meters{
+  display:flex; flex-direction:column; gap:30px;
+  margin:26px 0 4px;
+  transform-origin:center;
+}
+.meters.exhale{ animation:exhale 1.1s var(--ease); }
+@keyframes exhale{ 0%{ transform:scale(1); } 42%{ transform:scale(1.014); } 100%{ transform:scale(1); } }
+
+.meter-head{
+  display:flex; align-items:flex-end; justify-content:space-between;
+  margin-bottom:16px; gap:10px;
+}
+.meter-label{
+  font-family:var(--sans); font-size:12px; font-weight:700;
+  letter-spacing:.22em; text-transform:uppercase; color:var(--muted);
+  transition:color .9s var(--ease); flex-shrink:0; padding-bottom:8px;
+}
+/* КРУПНЫЕ Cormorant-цифры — герои экрана */
+.meter-val{
+  font-family:var(--serif); font-weight:500;
+  font-size:clamp(56px,18vw,82px);
+  line-height:.8; letter-spacing:-.025em;
+  font-variant-numeric:tabular-nums;
+  transition:color .9s var(--ease);
+  display:inline-flex; align-items:baseline; white-space:nowrap; min-width:0;
+}
+.meter-val .unit{ font-size:.3em; letter-spacing:0; color:var(--muted); margin-left:3px; transition:color .9s var(--ease); }
+.meter-val .sign{ margin-right:.01em; }
+.val-benefit{ color:var(--lime-dark); }
+.flip-host{ display:inline-block; perspective:700px; transform-style:preserve-3d; }
+
+/* --- Шкала ПОЛЬЗА (однополярная, лайм) --- */
+.bar-benefit{
+  position:relative; height:20px; border-radius:99px;
+  background:var(--paper-2); box-shadow:inset 0 0 0 1px var(--line);
+  overflow:hidden;
+}
+.bar-benefit .fill{
+  position:absolute; inset:0 auto 0 0; width:0%;
+  border-radius:99px;
+  background:linear-gradient(90deg,#bcd687,var(--lime));
+  transition:width 1s var(--ease);
+}
+.bar-benefit .fill::after{
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 60%);
+}
+.bar-benefit .shine{
+  position:absolute; inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);
+  transform:translateX(-100%); opacity:0; pointer-events:none;
+}
+.bar-benefit.shimmer .shine{ animation:shineRun 1s var(--ease); }
+@keyframes shineRun{ 0%{ transform:translateX(-100%); opacity:.85; } 100%{ transform:translateX(230%); opacity:0; } }
+.bar-benefit .ticks{ position:absolute; inset:0; pointer-events:none; }
+.bar-benefit .ticks i{
+  position:absolute; top:5px; bottom:5px; width:1px;
+  background:var(--ink); opacity:.10; border-radius:2px;
+}
+
+/* --- Шкала СТРАДАНИЯ (биполярная, крупная) --- */
+.bar-suffer{
+  position:relative; height:24px; border-radius:99px;
+  background:var(--paper-2); box-shadow:inset 0 0 0 1px var(--line);
+}
+.bar-suffer .zero{
+  position:absolute; top:-7px; bottom:-7px; left:50%; width:2px; margin-left:-1px;
+  background:var(--ink); opacity:.3; border-radius:2px; z-index:3;
+}
+.bar-suffer .zero-cap{
+  position:absolute; left:50%; top:-22px; transform:translateX(-50%);
+  font-size:9px; font-weight:700; letter-spacing:.12em; color:var(--muted);
+  opacity:.7; z-index:3;
+}
+.fill-pain{
+  position:absolute; top:0; bottom:0; left:50%; width:0%;
+  border-radius:0 99px 99px 0;
+  background:linear-gradient(90deg,var(--pain),#cf6a52);
+  transition:width 1s var(--ease), opacity .45s var(--ease); overflow:hidden;
+}
+.fill-pain::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0) 60%); }
+.fill-bliss{
+  position:absolute; top:0; bottom:0; right:50%; width:0%;
+  border-radius:99px 0 0 99px;
+  background:linear-gradient(270deg,#bcd687,var(--lime));
+  transition:width 1s var(--spring), opacity .45s var(--ease); overflow:hidden;
+}
+.fill-bliss::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 60%); }
+.knob{
+  position:absolute; top:50%; left:50%; width:26px; height:26px;
+  margin:-13px 0 0 -13px; border-radius:50%;
+  background:var(--paper); border:2.5px solid var(--ink);
+  box-shadow:0 3px 9px rgba(43,42,38,.22); z-index:4;
+  transition:left 1s var(--spring), border-color .6s var(--ease), background .6s var(--ease), transform .5s var(--spring-hi);
+}
+.knob.pain{ border-color:var(--pain-dark); }
+.knob.bliss{ border-color:var(--lime-dark); background:var(--lime-soft); }
+/* «Толчок влево» при включении DZEN — визуальный акцент движения к Кайфу */
+.bar-suffer.nudge .knob{ animation:knobNudge .7s var(--spring); }
+@keyframes knobNudge{ 0%{ transform:translateX(0); } 35%{ transform:translateX(-9px); } 100%{ transform:translateX(0); } }
+.bar-suffer.swept .fill-pain{ animation:painRetreat .55s var(--ease) forwards; }
+@keyframes painRetreat{ to{ opacity:0; } }
+
+.poles{
+  display:flex; justify-content:space-between; margin-top:14px;
+  font-size:10.5px; font-weight:700; letter-spacing:.13em;
+  text-transform:uppercase; color:var(--muted);
+}
+.poles .left{ transition:color .9s var(--ease); }
+
+/* ============================================================
+   ВЕРДИКТ
+   ============================================================ */
+.verdict{
+  margin:30px 0 4px; min-height:2.6em;
+  font-family:var(--serif); font-style:italic; font-weight:400;
+  font-size:clamp(20px,5.6vw,26px); line-height:1.32; color:var(--ink);
+}
+.verdict .v-inner{
+  display:inline-block;
+  transition:opacity .5s var(--ease), transform .5s var(--ease), filter .5s var(--ease);
+}
+.verdict.swap .v-inner{ opacity:0; transform:translateY(8px); filter:blur(2px); }
+
+/* ============================================================
+   ПРИВЫЧКИ — одна колонка
+   ============================================================ */
+.section-label{
+  font-size:11px; font-weight:700; letter-spacing:.26em; text-transform:uppercase;
+  color:var(--muted); margin:34px 0 14px;
+}
+
+.habits{ display:flex; flex-direction:column; gap:11px; }
+
+.habit{
+  position:relative; display:block; width:100%; text-align:left;
+  border:1.5px solid var(--line); background:var(--card);
+  border-radius:20px; padding:16px 18px; cursor:pointer; color:var(--ink);
+  font-family:inherit; min-height:64px;
+  -webkit-appearance:none; appearance:none;
+  touch-action:manipulation; user-select:none; -webkit-user-select:none;
+  transition:
+    border-color .45s var(--ease),
+    background .45s var(--ease),
+    box-shadow .45s var(--ease),
+    transform .35s var(--spring);
+}
+.habit:active, .habit.press{ transform:scale(.985); transition-duration:.1s; }
+.habit:focus-visible{ outline:2px solid var(--ink); outline-offset:2px; }
+.habit.bounce{ animation:tapBounce .46s var(--spring-hi); }
+@keyframes tapBounce{ 0%{ transform:scale(.94); } 55%{ transform:scale(1.025); } 100%{ transform:scale(1); } }
+
+.habit .row1{ display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.habit .name{ font-size:15px; font-weight:600; letter-spacing:-.005em; line-height:1.34; }
+.habit .micro{
+  font-size:12.5px; font-weight:300; line-height:1.45;
+  color:var(--muted); margin-top:8px; max-width:46ch;
+  transition:color .45s var(--ease);
+}
+
+.tags{ display:flex; gap:7px; flex-wrap:wrap; margin-top:11px; }
+.tag{
+  font-size:10.5px; font-weight:700; letter-spacing:.01em;
+  padding:4px 9px; border-radius:99px; white-space:nowrap;
+  border:1px solid transparent;
+  transition:background .4s var(--ease), color .4s var(--ease);
+}
+.tag.benefit{ color:var(--lime-dark); background:var(--lime-soft); }
+.tag.suffer{ color:var(--pain-dark); background:#f4e3dd; }
+.tag.relief{ color:var(--lime-dark); background:var(--lime-soft); }
+
+.switch{
+  flex:0 0 auto; width:44px; height:25px; border-radius:99px;
+  background:var(--paper-2); border:1px solid var(--line); position:relative;
+  margin-top:1px;
+  transition:background .42s var(--ease), border-color .42s var(--ease);
+}
+.switch .nub{
+  position:absolute; top:1.5px; left:1.5px; width:20px; height:20px;
+  border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(43,42,38,.28);
+  transition:left .42s var(--spring-hi), background .4s var(--ease);
+}
+
+.habit[aria-pressed="true"]{
+  border-color:var(--lime);
+  background:var(--lime-soft);
+  box-shadow:0 8px 26px -16px rgba(86,115,46,.6);
+}
+.habit[aria-pressed="true"] .name{ color:var(--lime-dark); }
+.habit[aria-pressed="true"] .micro{ color:#6d7a52; }
+.habit[aria-pressed="true"] .switch{ background:var(--lime); border-color:var(--lime-dark); }
+.habit[aria-pressed="true"] .switch .nub{ left:21.5px; }
+
+/* ---------- DZEN — герой, лаймовая банка ---------- */
+.habit.hero{
+  border:1.5px solid var(--line); background:var(--card-hi);
+  padding:0; overflow:hidden; min-height:64px;
+}
+.habit.hero .hero-inner{ display:flex; align-items:stretch; }
+.can{
+  position:relative; flex-shrink:0; width:58px;
+  margin:14px 0 14px 14px;
+  border-radius:12px 12px 10px 10px;
+  background:linear-gradient(165deg,#b6d182 0%,#9cc05c 48%,#84a847 100%);
+  box-shadow:
+    inset 2px 0 4px rgba(255,255,255,.45),
+    inset -3px 0 6px rgba(0,0,0,.12),
+    0 4px 14px -8px rgba(86,115,46,.6);
+  display:flex; align-items:center; justify-content:center;
+  transition:filter .6s var(--ease), box-shadow .6s var(--ease), transform .6s var(--spring-hi);
+}
+.can::before{
+  content:""; position:absolute; top:-5px; left:8px; right:8px; height:6px;
+  border-radius:99px; background:linear-gradient(180deg,#e9ecdf,#c9cdb6);
+  box-shadow:0 1px 2px rgba(0,0,0,.18);
+}
+.can::after{
+  content:""; position:absolute; top:11px; left:10px; width:5px; height:58%;
+  border-radius:99px; background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0));
+}
+.can .can-mark{
+  writing-mode:vertical-rl; text-orientation:upright;
+  font-family:var(--sans); font-weight:800; font-size:12px;
+  letter-spacing:.34em; color:#3c5320; opacity:.92;
+}
+.hero-body{
+  padding:15px 17px 15px 15px; flex:1;
+  display:flex; flex-direction:column; justify-content:center; min-width:0;
+}
+.hero-flag{
+  display:inline-flex; align-items:center; gap:7px;
+  font-size:9.5px; font-weight:800; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--accent-dark); background:var(--accent-soft);
+  padding:3px 10px; border-radius:99px; margin-bottom:9px; align-self:flex-start;
+  transition:background .5s var(--ease), color .5s var(--ease);
+}
+.habit.hero .name{ font-size:16px; }
+.habit.hero[aria-pressed="true"] .hero-flag{ color:var(--lime-dark); background:var(--lime-soft); }
+.habit.hero[aria-pressed="true"]{
+  border-color:var(--lime-dark);
+  background:linear-gradient(180deg,#eef2e0,#e6edd6);
+  box-shadow:0 14px 38px -16px rgba(86,115,46,.7);
+}
+.habit.hero[aria-pressed="true"] .can{
+  filter:saturate(1.15) brightness(1.04);
+  transform:rotate(-6deg) scale(1.05);
+  box-shadow:
+    inset 2px 0 4px rgba(255,255,255,.5),
+    inset -3px 0 6px rgba(0,0,0,.12),
+    0 8px 24px -8px rgba(86,115,46,.8);
+}
+/* стрелка вниз у тега облегчения — DZEN снижает страдания */
+.tag.relief .arrow{ display:inline-block; margin-right:2px; transform:translateY(.5px); }
+
+/* ============================================================
+   ФИНАЛЬНЫЙ БЛОК (бренд) — короткий
+   ============================================================ */
+.finale{
+  margin-top:38px; text-align:center;
+  opacity:.46; transform:translateY(8px);
+  transition:opacity 1s var(--ease), transform 1s var(--spring);
+}
+.finale.show{ opacity:1; transform:translateY(0); }
+.finale .fin-rule{ width:36px; height:1.5px; background:var(--lime-dark); margin:0 auto 24px; opacity:.5; border-radius:2px; }
+.fin-punch{
+  font-family:var(--serif); font-style:italic; font-weight:500;
+  font-size:clamp(26px,7.6vw,38px); line-height:1.1; color:var(--ink);
+  max-width:16ch; margin:0 auto 26px;
+}
+.fin-wordmark{
+  font-family:var(--sans); font-weight:800; font-size:32px;
+  letter-spacing:.42em; color:var(--ink); padding-left:.42em; margin-bottom:11px;
+}
+.fin-tagline{
+  font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--accent-dark); transition:color 1.2s var(--ease);
+}
+body.is-zen .fin-tagline{ color:var(--lime-dark); }
+.finale.show .fin-punch{ animation:rise .8s var(--spring) both .05s; }
+.finale.show .fin-wordmark{ animation:rise .7s var(--ease) both .26s; }
+.finale.show .fin-tagline{ animation:rise .7s var(--ease) both .4s; }
+@keyframes rise{ from{ opacity:0; transform:translateY(12px); } to{ opacity:1; transform:translateY(0); } }
+
+/* ============================================================
+   flip-pop — переворот числа страданий
+   ============================================================ */
+.flip-host.flip, .echo-flip.flip{ animation:flipPop .6s var(--ease); }
+@keyframes flipPop{
+  0%{ transform:perspective(700px) rotateX(0) scale(1); }
+  45%{ transform:perspective(700px) rotateX(82deg) scale(.9); }
+  55%{ transform:perspective(700px) rotateX(-82deg) scale(.9); }
+  100%{ transform:perspective(700px) rotateX(0) scale(1); }
+}
+.flip-host, .echo-flip{ -webkit-backface-visibility:hidden; backface-visibility:hidden; }
+
+/* ============================================================
+   prefers-reduced-motion
+   ============================================================ */
+@media (prefers-reduced-motion:reduce){
+  *{ transition-duration:.001ms !important; animation-duration:.001ms !important; animation-delay:0s !important; animation-iteration-count:1 !important; }
+  .bar-benefit .fill,.fill-pain,.fill-bliss,.knob{ transition-duration:.2s !important; }
+  h1 .accent-underline::after{ transform:scaleX(1) !important; }
+}
+
+/* совсем узкие экраны */
+@media (max-width:360px){
+  .meter-val{ font-size:clamp(50px,16vw,66px); }
+  .echo-v{ font-size:26px; }
+}
+@media (max-width:340px){ .wrap{ padding-left:14px; padding-right:14px; } }
+
+/* noscript-подсказка */
+.noscript-note{
+  margin:18px 0 0; padding:14px 16px;
+  border:1.5px solid var(--line); border-radius:14px; background:var(--card);
+  font-size:13px; line-height:1.5; color:var(--ink);
+}
+.noscript-note b{ color:var(--pain-dark); }
+</style>
+</head>
+
+<body>
+  <!-- Фоновые дзен-круги -->
+  <div class="zen-rings" aria-hidden="true">
+    <svg viewBox="0 0 1000 1000">
+      <circle cx="500" cy="500" r="120"/>
+      <circle cx="500" cy="500" r="195"/>
+      <circle cx="500" cy="500" r="270"/>
+      <circle cx="500" cy="500" r="345"/>
+      <circle cx="500" cy="500" r="420"/>
+      <circle cx="500" cy="500" r="495"/>
+    </svg>
+  </div>
+
+  <div class="side-mark" aria-hidden="true">DZEN</div>
+
+  <main class="wrap">
+    <!-- ШАПКА (рендерится из DATA) -->
+    <p class="kicker"><span class="pulse" aria-hidden="true"></span><span id="kicker">Калькулятор страданий</span></p>
+    <h1 id="title"></h1>
+    <p class="subtitle" id="subtitle"></p>
+
+    <div class="rule"></div>
+
+    <!-- STICKY МИНИ-ТАБЛО -->
+    <div class="sticky-echo" id="stickyEcho" aria-hidden="true">
+      <div class="echo-cell">
+        <span class="echo-k">Польза</span>
+        <span class="echo-v echo-benefit"><span id="echoBenefit">0</span>%</span>
+      </div>
+      <div class="echo-cell right">
+        <span class="echo-k" id="echoSufferLabel">Страдания</span>
+        <span class="echo-v echo-suffer" id="echoSufferWrap"><span class="echo-flip" id="echoFlip"><span id="echoSufferSign"></span><span id="echoSuffer">0</span></span></span>
+      </div>
+    </div>
+
+    <!-- ШКАЛЫ -->
+    <section class="meters" id="meters" aria-label="Шкалы">
+      <!-- Польза -->
+      <div>
+        <div class="meter-head">
+          <span class="meter-label">Польза</span>
+          <span class="meter-val val-benefit"><span id="benefitNum">0</span><span class="unit">%</span></span>
+        </div>
+        <div class="bar-benefit" role="progressbar" aria-label="Польза" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="benefitBar">
+          <div class="fill" id="benefitFill"></div>
+          <div class="ticks" aria-hidden="true"><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div>
+          <div class="shine" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- Страдания / Кайф -->
+      <div>
+        <div class="meter-head">
+          <span class="meter-label" id="sufferLabel">Страдания</span>
+          <span class="meter-val val-suffer" id="sufferValWrap"><span class="flip-host" id="sufferFlip"><span class="sign" id="sufferSign"></span><span id="sufferNum">0</span></span></span>
+        </div>
+        <div class="bar-suffer" role="progressbar" aria-label="Шкала страданий, ноль по центру" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0, ноль" id="sufferBar">
+          <span class="zero-cap" aria-hidden="true">0</span>
+          <div class="zero"></div>
+          <div class="fill-pain" id="painFill"></div>
+          <div class="fill-bliss" id="blissFill"></div>
+          <div class="knob" id="knob"></div>
+        </div>
+        <div class="poles">
+          <span class="left" id="poleLeft">&larr; Кайф</span>
+          <span>Боль &rarr;</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВЕРДИКТ -->
+    <p class="verdict" id="verdict" aria-live="polite"><span class="v-inner" id="verdictInner"></span></p>
+
+    <!-- ПРИВЫЧКИ: генерируются из DATA -->
+    <p class="section-label">Твои привычки</p>
+    <div class="habits" id="habits"></div>
+
+    <noscript>
+      <p class="noscript-note">Чтобы калькулятор заработал, откройте страницу <b>в Safari</b>: в приложении «Файлы» нажмите на файл, затем «Поделиться» &rarr; «Открыть в Safari».</p>
+    </noscript>
+
+    <!-- ФИНАЛЬНЫЙ БЛОК -->
+    <section class="finale" id="finale" aria-hidden="true">
+      <div class="fin-rule"></div>
+      <p class="fin-punch">Польза, которую не&nbsp;надо терпеть.</p>
+      <div class="fin-wordmark">DZEN</div>
+      <p class="fin-tagline">Максимальный вкус. Максимальная польза.</p>
+    </section>
+  </main>
+
+<script>
+"use strict";
+
+/*DATA_START*/
+const DATA = {
+  "key": "dzen-v4",
+  "theme": "Сборная: сон, сахар, спорт, алкоголь, порок",
+  "accent": "#A8C96B",
+  "kicker": "Добро пожаловать в бухгалтерию здоровья",
+  "title": "Сколько ты страдаешь, чтобы быть здоровым?",
+  "subtitle": "Здесь считаются не калории, а страдания.",
+  "habits": [
+    { "id": "sleep_phone", "label": "Лёг до 23:00, хотя тянуло ещё посидеть в телефоне или досмотреть серию", "micro": "Впервые кровать победила телефон. Организм счастлив. Netflix — нет.", "suffer": 14, "health": 23 },
+    { "id": "no_sweets", "label": "Не взял сладкое к чаю, хотя очень хотелось", "micro": "Инсулин аплодирует стоя. Торт всё ещё красивый. Просто теперь не твой.", "suffer": 17, "health": 18 },
+    { "id": "gym_when_lazy", "label": "Пошёл на тренировку, когда было откровенно лень", "micro": "Абонемент наконец понял, зачем его купили.", "suffer": 15, "health": 20 },
+    { "id": "one_less_drink", "label": "Остановился на одном бокале вместо «ещё по одной»", "micro": "Никто не написал бывшему. Уже победа.", "suffer": 16, "health": 17 },
+    { "id": "no_late_snack", "label": "Не пошёл к холодильнику после ужина «чисто посмотреть»", "micro": "Ночной дожор стоя у холодильника — самый честный приём пищи дня. Сегодня — без него.", "suffer": 13, "health": 11 },
+    { "id": "quit_smoking", "label": "Куришь? Удержался, когда реально хотелось затянуться (не куришь — пропусти, тебе тут не больно)", "micro": "Лёгкие не аплодируют. Они просто впервые дышат.", "suffer": 24, "health": 22 }
+  ],
+  "dzen": { "label": "Закрыл тягу к сладкому банкой DZEN вместо шоколадки", "micro": "DZEN не отменяет страдания. Просто впервые они со вкусом.", "suffer": -15, "health": 10 },
+  "verdicts": {
+    "empty": "Ноль усилий. Ноль прогресса. Баланс.",
+    "low": "Полезно почти всё. Приятно — почти ничего.",
+    "mid": "Половина привычек под контролем. Вторая половина — под одеялом с телефоном.",
+    "high": "Сила воли на максимум. Жизнь — на паузу. Зато инсулин спокоен.",
+    "zen": "Когда полезное не выглядит как наказание."
+  },
+  "finale": "Польза, которую не надо терпеть."
+};
+/*DATA_END*/
+
+/* Всё критичное завёрнуто в try/catch: даже если что-то пойдёт не так,
+   шапка и список привычек всё равно будут отрисованы из DATA. */
+(function(){
+try{
+
+  var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function $(id){ return document.getElementById(id); }
+
+  /* ----- безопасный набор данных ----- */
+  var HABITS = Array.isArray(DATA.habits) ? DATA.habits.slice() : [];
+  var DZEN = DATA.dzen || { id:'dzen', label:'DZEN', micro:'', suffer:0, health:0 };
+  if(!DZEN.id) DZEN.id = 'dzen';
+
+  /* ----- контрольные суммы (определяют масштаб шкал) ----- */
+  var SUM_HEALTH = 0, SUM_SUFFER_HABITS = 0;
+  for(var i=0;i<HABITS.length;i++){
+    SUM_HEALTH += (+HABITS[i].health || 0);
+    SUM_SUFFER_HABITS += (+HABITS[i].suffer || 0);
+  }
+  SUM_HEALTH += (+DZEN.health || 0);                 // DZEN тоже добавляет пользу
+  var SUFFER_RANGE = SUM_SUFFER_HABITS || 1;         // ±размах биполярной шкалы = сумма suffer всех привычек
+  var BENEFIT_CAP = 100;
+
+  /* ----- акцент темы в CSS-переменные ----- */
+  function applyAccent(hex){
+    if(!hex) return;
+    var root = document.documentElement.style;
+    root.setProperty('--accent', hex);
+    root.setProperty('--accent-dark', darken(hex, .42));
+    root.setProperty('--accent-soft', toRGBA(hex, .14));
+  }
+  function clampByte(n){ return Math.max(0, Math.min(255, Math.round(n))); }
+  function parseHex(hex){
+    var h = String(hex).replace('#','').trim();
+    if(h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    return { r:parseInt(h.slice(0,2),16), g:parseInt(h.slice(2,4),16), b:parseInt(h.slice(4,6),16) };
+  }
+  function darken(hex, f){ var c=parseHex(hex); return 'rgb('+clampByte(c.r*(1-f))+','+clampByte(c.g*(1-f))+','+clampByte(c.b*(1-f))+')'; }
+  function toRGBA(hex, a){ var c=parseHex(hex); return 'rgba('+c.r+','+c.g+','+c.b+','+a+')'; }
+
+  /* ----- состояние ----- */
+  var active = Object.create(null);
+  function isActive(id){ return !!active[id]; }
+  function countActive(){ var n=0; for(var k in active){ if(active[k]) n++; } return n; }
+  function countHabitsActive(){ var n=0; for(var j=0;j<HABITS.length;j++){ if(active[HABITS[j].id]) n++; } return n; }
+
+  /* ----- DOM ----- */
+  var kickerEl    = $('kicker');
+  var titleEl     = $('title');
+  var subtitleEl  = $('subtitle');
+  var habitsWrap  = $('habits');
+  var benefitNum  = $('benefitNum');
+  var sufferNum   = $('sufferNum');
+  var sufferSign  = $('sufferSign');
+  var benefitFill = $('benefitFill');
+  var benefitBar  = $('benefitBar');
+  var painFill    = $('painFill');
+  var blissFill   = $('blissFill');
+  var knob        = $('knob');
+  var sufferLabel = $('sufferLabel');
+  var sufferValWrap = $('sufferValWrap');
+  var sufferFlip  = $('sufferFlip');
+  var poleLeft    = $('poleLeft');
+  var sufferBar   = $('sufferBar');
+  var verdictEl   = $('verdict');
+  var verdictInner= $('verdictInner');
+  var finaleEl    = $('finale');
+  var metersEl    = $('meters');
+  var stickyEcho  = $('stickyEcho');
+  var echoBenefit = $('echoBenefit');
+  var echoSuffer  = $('echoSuffer');
+  var echoSufferSign = $('echoSufferSign');
+  var echoSufferWrap = $('echoSufferWrap');
+  var echoSufferLabel= $('echoSufferLabel');
+  var echoFlip    = $('echoFlip');
+  var themeColor  = $('themeColor');
+
+  /* ============================================================
+     РЕНДЕР ШАПКИ ИЗ DATA
+     ============================================================ */
+  if(DATA.theme) document.title = 'Калькулятор страданий — DZEN · ' + DATA.theme;
+  if(kickerEl)   kickerEl.textContent = DATA.kicker || 'Калькулятор страданий';
+  if(titleEl)    renderTitle(titleEl, DATA.title || '');
+  if(subtitleEl) subtitleEl.textContent = DATA.subtitle || '';
+  applyAccent(DATA.accent);
+
+  /* Финальный панчлайн = DATA.finale (если есть), иначе остаётся из вёрстки */
+  if(typeof DATA.finale === 'string' && DATA.finale){
+    var finPunch = finaleEl ? finaleEl.querySelector('.fin-punch') : null;
+    if(finPunch) finPunch.textContent = DATA.finale;
+  }
+
+  /* Заголовок: последнее «слово»-фрагмент подчёркиваем акцентом.
+     Берём последние 1–2 слова, чтобы подчёркивание выглядело осмысленно. */
+  function renderTitle(el, text){
+    el.textContent = '';
+    var words = String(text).split(' ');
+    if(words.length <= 1){ el.textContent = text; return; }
+    var tailCount = words.length >= 4 ? 2 : 1;
+    var head = words.slice(0, words.length - tailCount).join(' ');
+    var tail = words.slice(words.length - tailCount).join(' ');
+    el.appendChild(document.createTextNode(head + ' '));
+    var span = document.createElement('span');
+    span.className = 'accent-underline';
+    span.textContent = tail;
+    el.appendChild(span);
+  }
+
+  /* ============================================================
+     РЕНДЕР КНОПОК ПРИВЫЧЕК ИЗ DATA
+     ============================================================ */
+  function makeTag(cls, text){
+    var s = document.createElement('span');
+    s.className = 'tag ' + cls;
+    s.innerHTML = text;
+    return s;
+  }
+  function buildHabitButton(h, isHero){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'habit' + (isHero ? ' hero' : '');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', h.label || '');
+    btn.setAttribute('data-id', h.id);
+
+    var health = +h.health || 0;
+    var suffer = +h.suffer || 0;
+
+    // теги: +N польза (лайм), +N страданий / −N страданий (терракот → лайм-облегчение)
+    var benefitTag = makeTag('benefit', '+' + health + ' польза');
+    var sufferTag;
+    if(suffer < 0){
+      sufferTag = makeTag('relief', '<span class="arrow" aria-hidden="true">&darr;</span>&minus;' + Math.abs(suffer) + ' страданий');
+    } else {
+      sufferTag = makeTag('suffer', '+' + suffer + ' страданий');
+    }
+
+    if(isHero){
+      var inner = document.createElement('div'); inner.className = 'hero-inner';
+      var can = document.createElement('div'); can.className = 'can'; can.setAttribute('aria-hidden','true');
+      can.innerHTML = '<span class="can-mark">DZEN</span>';
+      var body = document.createElement('div'); body.className = 'hero-body';
+
+      var flag = document.createElement('span'); flag.className = 'hero-flag';
+      flag.textContent = 'Единственная, кто снижает страдания';
+
+      var row1 = document.createElement('div'); row1.className = 'row1';
+      var name = document.createElement('span'); name.className = 'name'; name.textContent = h.label || 'DZEN';
+      var sw = document.createElement('span'); sw.className = 'switch'; sw.setAttribute('aria-hidden','true');
+      sw.innerHTML = '<span class="nub"></span>';
+      row1.appendChild(name); row1.appendChild(sw);
+
+      var micro = document.createElement('p'); micro.className = 'micro'; micro.textContent = h.micro || '';
+
+      var tags = document.createElement('div'); tags.className = 'tags';
+      tags.appendChild(benefitTag); tags.appendChild(sufferTag);
+
+      body.appendChild(flag); body.appendChild(row1); body.appendChild(micro); body.appendChild(tags);
+      inner.appendChild(can); inner.appendChild(body);
+      btn.appendChild(inner);
+    } else {
+      var row1b = document.createElement('div'); row1b.className = 'row1';
+      var nameb = document.createElement('span'); nameb.className = 'name'; nameb.textContent = h.label || '';
+      var swb = document.createElement('span'); swb.className = 'switch'; swb.setAttribute('aria-hidden','true');
+      swb.innerHTML = '<span class="nub"></span>';
+      row1b.appendChild(nameb); row1b.appendChild(swb);
+
+      var tagsb = document.createElement('div'); tagsb.className = 'tags';
+      tagsb.appendChild(benefitTag); tagsb.appendChild(sufferTag);
+
+      var microb = document.createElement('p'); microb.className = 'micro'; microb.textContent = h.micro || '';
+
+      btn.appendChild(row1b); btn.appendChild(tagsb); btn.appendChild(microb);
+    }
+    return btn;
+  }
+
+  function renderHabits(){
+    habitsWrap.innerHTML = '';
+    for(var k=0;k<HABITS.length;k++){
+      habitsWrap.appendChild(buildHabitButton(HABITS[k], false));
+    }
+    habitsWrap.appendChild(buildHabitButton(DZEN, true));
+
+    // навешиваем логику
+    var buttons = habitsWrap.querySelectorAll('.habit');
+    for(var b=0;b<buttons.length;b++){
+      (function(btn){
+        var id = btn.getAttribute('data-id');
+        btn.addEventListener('touchstart', function(){ btn.classList.add('press'); }, {passive:true});
+        btn.addEventListener('touchend',   function(){ btn.classList.remove('press'); }, {passive:true});
+        btn.addEventListener('touchcancel',function(){ btn.classList.remove('press'); }, {passive:true});
+        btn.addEventListener('click', function(){ toggle(id, btn); });
+      })(buttons[b]);
+    }
+  }
+
+  function toggle(id, btn){
+    active[id] = !active[id];
+    btn.setAttribute('aria-pressed', active[id] ? 'true' : 'false');
+    if(!prefersReduced){
+      btn.classList.remove('bounce');
+      void btn.offsetWidth;
+      btn.classList.add('bounce');
+    }
+    render();
+  }
+
+  /* ============================================================
+     РАСЧЁТ
+     ============================================================ */
+  function compute(){
+    var health = 0, suffer = 0;
+    for(var j=0;j<HABITS.length;j++){
+      if(active[HABITS[j].id]){ health += (+HABITS[j].health||0); suffer += (+HABITS[j].suffer||0); }
+    }
+    var dzenOn = isActive(DZEN.id);
+    if(dzenOn){ health += (+DZEN.health||0); suffer += (+DZEN.suffer||0); }
+    var benefitPct = SUM_HEALTH > 0 ? Math.round(health / SUM_HEALTH * 100) : 0;
+    benefitPct = Math.min(benefitPct, BENEFIT_CAP);
+    return { benefitPct:benefitPct, suffer:suffer, dzenOn:dzenOn };
+  }
+
+  var shownBenefit = 0;
+  var shownSuffer  = 0;
+  var rafId = null;
+
+  var prevSuffer = 0;
+  var prevBliss  = false;
+  var prevZen    = false;
+  var prevDzen   = false;
+  var zenScrolledOnce = false;
+
+  function render(){
+    var c = compute();
+    var benefitPct = c.benefitPct, suffer = c.suffer, dzenOn = c.dzenOn;
+    var inRelief = suffer < 0;
+
+    /* ПОЛЬЗА */
+    benefitFill.style.width = benefitPct + '%';
+    benefitBar.setAttribute('aria-valuenow', benefitPct);
+    if(!prefersReduced && benefitPct !== Math.round(shownBenefit)){
+      benefitBar.classList.remove('shimmer'); void benefitBar.offsetWidth; benefitBar.classList.add('shimmer');
+    }
+
+    /* СТРАДАНИЯ: биполярная шкала, размах = ±SUFFER_RANGE */
+    var frac = Math.min(Math.abs(suffer), SUFFER_RANGE) / SUFFER_RANGE;
+    var halfPct = frac * 50;
+
+    if(inRelief){
+      painFill.style.opacity = '0';
+      blissFill.style.width = halfPct + '%';
+      blissFill.style.opacity = '1';
+      knob.style.left = (50 - halfPct) + '%';
+      knob.classList.add('bliss'); knob.classList.remove('pain');
+    } else {
+      blissFill.style.width = '0%'; blissFill.style.opacity = '0';
+      painFill.style.width = halfPct + '%';
+      painFill.style.opacity = suffer > 0 ? '1' : '0';
+      knob.style.left = (50 + halfPct) + '%';
+      if(suffer > 0) knob.classList.add('pain'); else knob.classList.remove('pain');
+      knob.classList.remove('bliss');
+    }
+    sufferBar.setAttribute('aria-valuemin', -SUFFER_RANGE);
+    sufferBar.setAttribute('aria-valuemax', SUFFER_RANGE);
+    sufferBar.setAttribute('aria-valuenow', suffer);
+
+    /* Подпись шкалы: Страдания → Кайф */
+    if(inRelief){
+      sufferLabel.textContent = 'Кайф';
+      sufferLabel.style.color = 'var(--lime-dark)';
+      sufferValWrap.style.color = 'var(--lime-dark)';
+      poleLeft.style.color = 'var(--lime-dark)';
+      sufferBar.setAttribute('aria-valuetext', suffer + ', кайф');
+      echoSufferLabel.textContent = 'Кайф';
+    } else {
+      sufferLabel.textContent = 'Страдания';
+      sufferLabel.style.color = '';
+      sufferValWrap.style.color = suffer > 0 ? 'var(--pain-dark)' : '';
+      poleLeft.style.color = '';
+      sufferBar.setAttribute('aria-valuetext', suffer > 0 ? ('+' + suffer + ', страдания') : '0, ноль');
+      echoSufferLabel.textContent = 'Страдания';
+    }
+
+    /* painRetreat — красное «отступает» при переходе в минус */
+    if(!prefersReduced && inRelief && !prevBliss && prevSuffer > 0){
+      sufferBar.classList.remove('swept'); void sufferBar.offsetWidth; sufferBar.classList.add('swept');
+    }
+    if(!inRelief) sufferBar.classList.remove('swept');
+
+    /* «Толчок влево» бегунка ровно при включении DZEN — акцент: он двигает шкалу к Кайфу */
+    if(!prefersReduced && dzenOn && !prevDzen){
+      sufferBar.classList.remove('nudge'); void sufferBar.offsetWidth; sufferBar.classList.add('nudge');
+    }
+
+    /* zen-режим: DZEN включён И сумма ушла в минус → потепление палитры + финал */
+    var zenMode = dzenOn && inRelief;
+    document.body.classList.toggle('is-zen', dzenOn);   // акцент теплеет уже при включённом DZEN
+    if(themeColor) themeColor.setAttribute('content', dzenOn ? '#E9EFDC' : '#F4F1EA');
+
+    /* Sticky-табло — как только есть хоть одна привычка */
+    var anyActive = countActive() > 0;
+    stickyEcho.classList.toggle('show', anyActive);
+    stickyEcho.setAttribute('aria-hidden', anyActive ? 'false' : 'true');
+    echoSufferWrap.classList.remove('pain','bliss');
+    echoSufferWrap.classList.add(inRelief ? 'bliss' : (suffer>0 ? 'pain' : 'bliss'));
+
+    /* Кульминация: flip числа + «выдох» шкал при входе в Кайф */
+    if(!prefersReduced && zenMode && !prevZen){
+      flipOnce(sufferFlip); flipOnce(echoFlip);
+      metersEl.classList.remove('exhale'); void metersEl.offsetWidth; metersEl.classList.add('exhale');
+    }
+
+    /* Финал: усиливается при включённом DZEN */
+    finaleEl.classList.toggle('show', dzenOn);
+    finaleEl.setAttribute('aria-hidden', dzenOn ? 'false' : 'true');
+
+    /* Авто-скролл к финалу — РОВНО один раз за включение DZEN, если он ниже экрана */
+    if(dzenOn && !prevDzen && !zenScrolledOnce){ zenScrolledOnce = true; scheduleScroll(); }
+    if(!dzenOn) zenScrolledOnce = false;
+
+    updateVerdict(suffer, dzenOn, inRelief);
+    animateNumbers(benefitPct, suffer);
+
+    prevSuffer = suffer;
+    prevBliss  = inRelief;
+    prevZen    = zenMode;
+    prevDzen   = dzenOn;
+  }
+
+  function flipOnce(el){ el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip'); }
+
+  function scheduleScroll(){
+    requestAnimationFrame(function(){
+      try{
+        var r = finaleEl.getBoundingClientRect();
+        var vh = window.innerHeight || document.documentElement.clientHeight;
+        if(r.top > vh - 40){
+          finaleEl.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block:'center' });
+        }
+      }catch(e){}
+    });
+  }
+
+  /* Плавный «счёт» чисел */
+  function animateNumbers(targetBenefit, targetSuffer){
+    if(prefersReduced){
+      shownBenefit = targetBenefit; shownSuffer = targetSuffer;
+      benefitNum.textContent = Math.round(shownBenefit);
+      echoBenefit.textContent = Math.round(shownBenefit);
+      setSuffer(Math.round(shownSuffer));
+      return;
+    }
+    var startB = shownBenefit, startS = shownSuffer;
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    var dur = 850;
+    if(rafId) cancelAnimationFrame(rafId);
+    function frame(now){
+      var t = (typeof now === 'number') ? now : Date.now();
+      var p = Math.min((t - t0) / dur, 1);
+      var e = 1 - Math.pow(1 - p, 3);
+      shownBenefit = startB + (targetBenefit - startB) * e;
+      shownSuffer  = startS + (targetSuffer  - startS) * e;
+      var b = Math.round(shownBenefit);
+      benefitNum.textContent = b;
+      echoBenefit.textContent = b;
+      setSuffer(Math.round(shownSuffer));
+      if(p < 1) rafId = requestAnimationFrame(frame);
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  /* Вывод значения страданий: знак отдельно, число модулем */
+  function setSuffer(v){
+    if(v > 0){ sufferSign.textContent = '+'; sufferNum.textContent = v; echoSufferSign.textContent = '+'; echoSuffer.textContent = v; }
+    else if(v < 0){ sufferSign.textContent = '−'; sufferNum.textContent = Math.abs(v); echoSufferSign.textContent = '−'; echoSuffer.textContent = Math.abs(v); }
+    else { sufferSign.textContent = ''; sufferNum.textContent = '0'; echoSufferSign.textContent = ''; echoSuffer.textContent = '0'; }
+  }
+
+  /* ============================================================
+     ВЕРДИКТ — общий, работает для любого набора DATA
+     ============================================================ */
+  /* Пять состояний вердикта.
+     Источник — DATA.verdicts {empty, low, mid, high, zen}; при отсутствии поля
+     используется старый фолбэк-текст, чтобы шаблон работал с любыми данными.
+       • empty — выбрано 0 привычек;
+       • zen   — DZEN включён И суммарные страдания ушли в минус (Кайф);
+       • low / mid / high — по доле выбранных привычек-страданий
+         (доля = n выбранных привычек / всего привычек, без учёта DZEN). */
+  var V = (DATA && typeof DATA.verdicts === 'object' && DATA.verdicts) ? DATA.verdicts : {};
+  function pick(key, fallback){
+    return (V && typeof V[key] === 'string' && V[key]) ? V[key] : fallback;
+  }
+  function verdictText(suffer, dzenOn, inRelief){
+    if(dzenOn && inRelief){
+      return pick('zen', 'Польза растёт, страдания — падают. Вот так это и должно работать.');
+    }
+    var n = countHabitsActive();
+    var total = HABITS.length || 1;
+    if(n === 0){
+      // DZEN мог быть включён без привычек — но раз страданий нет, это всё ещё «пусто»
+      if(dzenOn) return pick('low', 'Один глоток уже тянет шкалу влево. Добавь ещё привычек — посмотрим, кто кого.');
+      return pick('empty', 'Пока ты просто живёшь. Ни пользы, ни боли.');
+    }
+    var ratio = n / total;
+    if(ratio >= 0.8)  return pick('high', 'Максимум пользы. И, кажется, максимум страданий. Совпадение?');
+    if(ratio >= 0.5)  return pick('mid',  'Полезно. И по лицу видно, что уже немножко больно.');
+    return pick('low', 'Начало положено: чуть-чуть пользы — и уже чуть-чуть больно.');
+  }
+
+  var lastVerdict = '';
+  function updateVerdict(suffer, dzenOn, inRelief){
+    var text = verdictText(suffer, dzenOn, inRelief);
+    if(text === lastVerdict) return;
+    lastVerdict = text;
+    verdictEl.classList.add('swap');
+    function apply(){
+      verdictInner.textContent = text;
+      requestAnimationFrame(function(){ verdictEl.classList.remove('swap'); });
+    }
+    if(prefersReduced){ apply(); }
+    else { setTimeout(apply, 250); }
+  }
+
+  /* ============================================================
+     СТАРТ
+     ============================================================ */
+  renderHabits();
+  render();
+
+}catch(err){
+  if(window.console && console.error) console.error('DZEN calc init error:', err);
+  // Минимальный фолбэк: хотя бы шапка из DATA, чтобы страница не была пустой
+  try{
+    var t = document.getElementById('title');
+    if(t && !t.textContent && typeof DATA === 'object'){ t.textContent = DATA.title || ''; }
+    var s = document.getElementById('subtitle');
+    if(s && !s.textContent && typeof DATA === 'object'){ s.textContent = DATA.subtitle || ''; }
+  }catch(e){}
+}
+})();
+</script>
+</body>
+</html>
